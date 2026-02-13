@@ -39,10 +39,6 @@ const challengeSchema = new mongoose.Schema({
     type: Boolean,
     default: false,
   },
-  createdAt: {
-    type: Date,
-    default: Date.now,
-  },
   category: {
     type: String,
     enum: [
@@ -60,7 +56,14 @@ const challengeSchema = new mongoose.Schema({
     enum: ["Easy", "Medium", "Hard"],
     default: "Medium",
   },
+  createdBy: {
+    type: String,
+    default: "default",
+  },
+}, {
+  timestamps: true
 });
 
-const Challenge = mongoose.model("Challenge", challengeSchema);
+
+const Challenge = mongoose.models.Challenge || mongoose.model("Challenge", challengeSchema);
 module.exports = Challenge;

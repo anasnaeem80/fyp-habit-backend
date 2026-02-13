@@ -41,7 +41,7 @@ const habitSchema = new mongoose.Schema({
   },
   completion: {
     type: [Boolean],
-    default: Array(7).fill(false),
+    default: [false, false, false, false, false, false, false],
   },
   currentStreak: {
     type: Number,
@@ -53,32 +53,50 @@ const habitSchema = new mongoose.Schema({
     default: 0,
     min: 0,
   },
-  createdAt: {
-    type: Date,
-    default: Date.now,
-  },
-  updatedAt: {
-    type: Date,
-    default: Date.now,
-  },
   archived: {
     type: Boolean,
     default: false,
   },
+  userId: {
+    type: String,
+    default: "default",
+  },
+}, {
+  timestamps: true
 });
 
-// Update timestamp before saving
-habitSchema.pre("save", function (next) {
-  this.updatedAt = Date.now();
-  next();
-});
-
-// Calculate completion percentage virtual
+// Virtual for completion rate
 habitSchema.virtual("completionRate").get(function () {
   if (this.completion.length === 0) return 0;
   const completed = this.completion.filter(Boolean).length;
   return Math.round((completed / this.completion.length) * 100);
 });
 
-const Habit = mongoose.model("Habit", habitSchema);
+// Update streak calculation method
+habitSchema.methods.updateStreak = function(day) {
+  // Toggle completion
+  this.completion[day] = !this.completion[day];
+  
+  // Calculate current streak
+  let streak = 0;
+  for (let i = this.completion.length - 1; i >= 0; i--) {
+    if (this.completion[i]) {
+      streak++;
+    } else {
+      break;
+    }
+  }
+  
+  this.currentStreak = streak;
+  
+  // Update longest streak if needed
+  if (streak > this.longestStreak) {
+    this.longestStreak = streak;
+  }
+  
+  return this;
+};
+
+// Check if model exists before creating new one
+const Habit = mongoose.models.Habit || mongoose.model("Habit", habitSchema);
 module.exports = Habit;

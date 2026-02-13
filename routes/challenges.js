@@ -2,15 +2,6 @@ const express = require("express");
 const router = express.Router();
 const Challenge = require("../models/Challenge");
 
-const mongoose = require("mongoose");
-
-const challengeSchema = new mongoose.Schema(
-  {
-    title: String,
-    description: String,
-  },
-  { timestamps: true }
-);
 // GET all challenges
 router.get("/", async (req, res) => {
   try {
@@ -60,10 +51,11 @@ router.patch("/:id/progress", async (req, res) => {
       return res.status(404).json({ message: "Challenge not found" });
     }
 
-    const newProgress = Math.min(
+    const newProgress = Math.max(0, Math.min(
       challenge.progress + amount,
       challenge.duration
-    );
+    ));
+    
     challenge.progress = newProgress;
     challenge.completed = newProgress >= challenge.duration;
 
@@ -74,5 +66,17 @@ router.patch("/:id/progress", async (req, res) => {
   }
 });
 
-// module.exports = router;
-module.exports = mongoose.model("Challenge", challengeSchema);
+// DELETE challenge
+router.delete("/:id", async (req, res) => {
+  try {
+    const challenge = await Challenge.findByIdAndDelete(req.params.id);
+    if (!challenge) {
+      return res.status(404).json({ message: "Challenge not found" });
+    }
+    res.json({ message: "Challenge deleted successfully" });
+  } catch (error) {
+    res.status(500).json({ message: error.message });
+  }
+});
+
+module.exports = router;
